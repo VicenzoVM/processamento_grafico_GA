@@ -1,0 +1,77 @@
+cmake_minimum_required(VERSION 3.16)
+project(PG2025-2)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# -----------------------------------------------------------------------------
+# GLFW
+# -----------------------------------------------------------------------------
+include(FetchContent)
+FetchContent_Declare(
+    glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG 3.4
+)
+FetchContent_MakeAvailable(glfw)
+
+# -----------------------------------------------------------------------------
+# Diretórios
+# -----------------------------------------------------------------------------
+set(SRC_DIR "${CMAKE_SOURCE_DIR}/src")
+set(INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
+set(COMMON_DIR "${CMAKE_SOURCE_DIR}/common")
+
+# -----------------------------------------------------------------------------
+# GLAD
+# -----------------------------------------------------------------------------
+set(GLAD_C_FILE "${COMMON_DIR}/glad.c")
+if (NOT EXISTS ${GLAD_C_FILE})
+    message(FATAL_ERROR "Arquivo glad.c não encontrado. Coloque glad.c em common/ e glad.h em include/glad/")
+endif()
+
+# -----------------------------------------------------------------------------
+# Busca todos os .cpp dentro de src/ (recursivamente)
+# -----------------------------------------------------------------------------
+file(GLOB_RECURSE ALL_CPP_FILES RELATIVE ${CMAKE_SOURCE_DIR} "${SRC_DIR}/*.cpp")
+
+if (ALL_CPP_FILES STREQUAL "")
+    message(WARNING "Nenhum arquivo .cpp encontrado em ${SRC_DIR}")
+else()
+    message(STATUS "Arquivos .cpp encontrados:")
+    foreach(SRC ${ALL_CPP_FILES})
+        message(STATUS "   - ${SRC}")
+    endforeach()
+endif()
+
+# -----------------------------------------------------------------------------
+# Compila cada .cpp em um executável separado
+# -----------------------------------------------------------------------------
+foreach(SOURCE_FILE ${ALL_CPP_FILES})
+    get_filename_component(EXE_NAME ${SOURCE_FILE} NAME_WE)
+    get_filename_component(EXE_DIR ${SOURCE_FILE} DIRECTORY)
+
+    # Extrai apenas a parte final do caminho (por exemplo, Atividade01 ou Atividade02)
+    string(REGEX MATCH "Atividade[0-9]+" ACTIVITY_NAME ${EXE_DIR})
+
+    if (ACTIVITY_NAME)
+        set(FINAL_EXE_NAME "${ACTIVITY_NAME}_${EXE_NAME}")
+    else()
+        set(FINAL_EXE_NAME "${EXE_NAME}")
+    endif()
+
+    add_executable(${FINAL_EXE_NAME} ${SOURCE_FILE} ${GLAD_C_FILE})
+
+    target_include_directories(${FINAL_EXE_NAME} PRIVATE ${INCLUDE_DIR})
+    target_link_libraries(${FINAL_EXE_NAME} PRIVATE glfw)
+
+    if (WIN32)
+        target_link_libraries(${FINAL_EXE_NAME} PRIVATE opengl32)
+    else()
+        target_link_libraries(${FINAL_EXE_NAME} PRIVATE GL)
+    endif()
+
+    message(STATUS "Criado executável: ${FINAL_EXE_NAME}")
+endforeach()
+
+message(STATUS "Todos os executáveis foram configurados com sucesso.")
